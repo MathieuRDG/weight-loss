@@ -67,6 +67,8 @@ async function boot() {
     state.status = status;
     state.meta = meta;
     state.user = status.user;
+    // Thème de l'utilisateur (ou thème par défaut pour un compte qui n'en a pas choisi)
+    if (state.user && window.BalanceTheme) window.BalanceTheme.apply(state.user.theme || window.BalanceTheme.DEFAULT);
   } catch (e) {
     showTabbar(false);
     app.innerHTML = `<div class="auth-wrap"><div class="card center"><p>${esc(e.message)}</p>

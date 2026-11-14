@@ -204,3 +204,35 @@ def test_static_and_security_headers(client):
     assert r.status_code == 200 and "Balance" in r.text
     assert "default-src 'self'" in r.headers["content-security-policy"]
     assert client.get("/manifest.webmanifest").status_code == 200
+
+
+def test_theme_is_saved_per_user(client):
+    client.post("/api/auth/register", json={"username": "alice", "password": "motdepasse1"})
+    assert client.get("/api/auth/status").json()["user"]["theme"] is None
+    r = client.put("/api/auth/theme", json={"accent": "#E64980", "tinted": True, "mode": "dark"})
+    assert r.json()["theme"] == {"accent": "#e64980", "tinted": True, "mode": "dark"}
+    assert client.get("/api/auth/status").json()["user"]["theme"]["accent"] == "#e64980"
+    assert client.put("/api/auth/theme", json={"accent": "rose"}).status_code == 422
+    assert client.put("/api/auth/theme", json={"accent": "#e64980", "mode": "neon"}).status_code == 422
+    client.post("/api/auth/logout")
+    client.post("/api/auth/register", json={"username": "bob", "password": "motdepasse1"})
+    assert client.get("/api/auth/status").json()["user"]["theme"] is None
+
+
+def test_migration_from_v1_keeps_data(tmp_path):
+    import sqlite3
+
+    from app import db
+
+    path = tmp_path / "old.db"
+    conn = sqlite3.connect(path)
+    conn.executescript("BEGIN;" + db.MIGRATIONS[0] + "PRAGMA user_version = 1; COMMIT;")
+    conn.execute("INSERT INTO users (username, password_hash) VALUES ('old', 'x')")
+    conn.commit()
+    conn.close()
+    db.set_path(path)
+    db.init_db()
+    conn = db.connect()
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == len(db.MIGRATIONS)
+    assert conn.execute("SELECT username, theme FROM users").fetchone()[:] == ("old", "")
+    conn.close()

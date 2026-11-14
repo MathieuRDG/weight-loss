@@ -215,6 +215,8 @@ export async function renderProfile(root, ctx) {
       </div>
     </section>
 
+    <section class="card" data-appearance></section>
+
     <section class="card" data-token></section>
     ${user.is_admin ? '<section class="card" data-admin></section>' : ''}
 
@@ -248,8 +250,59 @@ export async function renderProfile(root, ctx) {
     ctx.boot();
   });
 
+  drawAppearance(root.querySelector('[data-appearance]'));
   drawToken(root.querySelector('[data-token]'));
   if (user.is_admin) drawAdmin(root.querySelector('[data-admin]'));
+}
+
+// ---------------------------------------------------------------- Apparence (couleurs)
+function drawAppearance(box) {
+  const T = window.BalanceTheme;
+  let theme = T.current();
+  const isPreset = (a) => T.PRESETS.some((p) => p.accent === a);
+  box.innerHTML = `
+    <div class="card-head"><h2>Apparence</h2><span class="tiny muted" data-saved></span></div>
+    <div class="field-label">Couleur</div>
+    <div class="swatches">
+      ${T.PRESETS.map((p) => `<button type="button" class="swatch" data-accent="${p.accent}" aria-label="${esc(p.name)}"><i style="--sw:${p.accent}"></i><span>${esc(p.name)}</span></button>`).join('')}
+      <label class="swatch custom"><i style="--sw:${theme.accent}"><input type="color" value="${theme.accent}" aria-label="Couleur personnalisée"></i><span>Perso</span></label>
+    </div>
+    <div style="margin-top:12px">${switchHtml('tinted', 'Fond coloré', theme.tinted, "Teinte le fond de l'application avec ta couleur")}</div>
+    <div class="field-label" style="margin-top:8px">Mode</div>
+    <div data-mode>${segmented([{ value: 'auto', label: 'Auto' }, { value: 'light', label: 'Clair' }, { value: 'dark', label: 'Sombre' }], theme.mode)}</div>
+    <p class="hint" style="margin:8px 2px 0">Enregistré sur ton compte : tu retrouves tes couleurs sur tous tes appareils.</p>`;
+
+  const savedEl = box.querySelector('[data-saved]');
+  const custom = box.querySelector('.swatch.custom');
+  const refresh = () => {
+    box.querySelectorAll('[data-accent]').forEach((b) => {
+      const on = b.dataset.accent === theme.accent;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    const own = !isPreset(theme.accent);
+    custom.classList.toggle('active', own);
+    if (own) custom.querySelector('i').style.setProperty('--sw', theme.accent);
+  };
+  let timer = null;
+  const change = (patch) => {
+    theme = T.apply({ ...theme, ...patch });
+    refresh();
+    savedEl.textContent = '';
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      try {
+        const r = await api('/auth/theme', { method: 'PUT', body: theme });
+        state.user.theme = r.theme;
+        savedEl.textContent = 'Enregistré ✓';
+      } catch (err) { toastError(err); }
+    }, 450);
+  };
+  box.querySelectorAll('[data-accent]').forEach((b) => b.addEventListener('click', () => change({ accent: b.dataset.accent })));
+  custom.querySelector('input').addEventListener('input', (e) => change({ accent: e.target.value }));
+  box.querySelector('input[name=tinted]').addEventListener('change', (e) => change({ tinted: e.target.checked }));
+  bindSegmented(box.querySelector('[data-mode] .segmented'), (v) => change({ mode: v }));
+  refresh();
 }
 
 function drawToken(box, token = null) {

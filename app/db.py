@@ -137,6 +137,10 @@ MIGRATIONS: list[str] = [
         PRIMARY KEY (user_id, day)
     );
     """,
+    # v2 — thème de couleurs choisi par chaque utilisateur (JSON : accent, tinted, mode)
+    """
+    ALTER TABLE users ADD COLUMN theme TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 

@@ -35,6 +35,9 @@ le budget, et **courbe de poids** façon bourse.
 - **Poids** : courbe type bourse (TradingView Lightweight Charts), périodes 1S/1M/3M/6M/1A/Tout, variation
   en kg et %, tendance lissée, ligne d'objectif, IMC, rythme réel sur 4 semaines, date d'arrivée estimée.
 - **Multi-utilisateurs** : comptes séparés (le premier = admin), gestion des comptes, export JSON des données.
+- **Apparence par utilisateur** (Profil → Apparence) : 10 couleurs prédéfinies ou couleur perso, fond coloré
+  (ex. fond rose), mode auto / clair / sombre. Enregistré sur le compte, donc identique sur tous les appareils ;
+  le contraste du texte s'ajuste automatiquement.
 - **API + jeton** pour n8n / Home Assistant / raccourcis iOS (documentation Swagger sur `/api/docs`).
 
 Les quantités et les valeurs pour 100 g viennent de l'IA, mais **tous les totaux sont recalculés côté

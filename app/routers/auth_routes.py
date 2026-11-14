@@ -1,8 +1,10 @@
 """Inscription, connexion, mot de passe, jeton d'API et administration des comptes."""
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -35,6 +37,12 @@ class PasswordReset(BaseModel):
     new_password: str = Field(min_length=8, max_length=200)
 
 
+class ThemeIn(BaseModel):
+    accent: str = Field(pattern=r"^#[0-9a-fA-F]{6}$", description="Couleur principale, ex. #e64980")
+    tinted: bool = Field(False, description="Fond teinté avec la couleur principale")
+    mode: Literal["auto", "light", "dark"] = "auto"
+
+
 def _user_count(conn: sqlite3.Connection) -> int:
     return conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
 
@@ -54,11 +62,21 @@ def _create_user(conn: sqlite3.Connection, username: str, password: str, is_admi
 
 def _public_user(conn: sqlite3.Connection, user: dict) -> dict:
     row = conn.execute(
-        "SELECT id, username, is_admin, api_token_hash IS NOT NULL AS has_api_token, created_at FROM users WHERE id = ?",
+        "SELECT id, username, is_admin, api_token_hash IS NOT NULL AS has_api_token, theme, created_at FROM users WHERE id = ?",
         (user["id"],),
     ).fetchone()
     has_profile = conn.execute("SELECT 1 FROM profiles WHERE user_id = ?", (user["id"],)).fetchone() is not None
-    return {**dict(row), "is_admin": bool(row["is_admin"]), "has_api_token": bool(row["has_api_token"]), "has_profile": has_profile}
+    try:
+        theme = json.loads(row["theme"]) if row["theme"] else None
+    except json.JSONDecodeError:
+        theme = None
+    return {
+        **dict(row),
+        "is_admin": bool(row["is_admin"]),
+        "has_api_token": bool(row["has_api_token"]),
+        "has_profile": has_profile,
+        "theme": theme,
+    }
 
 
 @router.get("/auth/status")
@@ -127,6 +145,13 @@ def create_api_token(user: dict = Depends(auth.current_user), conn: sqlite3.Conn
 def revoke_api_token(user: dict = Depends(auth.current_user), conn: sqlite3.Connection = Depends(get_db)):
     conn.execute("UPDATE users SET api_token_hash = NULL WHERE id = ?", (user["id"],))
     return {"ok": True}
+
+
+@router.put("/auth/theme")
+def save_theme(body: ThemeIn, user: dict = Depends(auth.current_user), conn: sqlite3.Connection = Depends(get_db)):
+    theme = {"accent": body.accent.lower(), "tinted": body.tinted, "mode": body.mode}
+    conn.execute("UPDATE users SET theme = ? WHERE id = ?", (json.dumps(theme), user["id"]))
+    return {"ok": True, "theme": theme}
 
 
 # --- Administration -------------------------------------------------------
