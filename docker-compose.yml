@@ -1,0 +1,10 @@
+services:
+  balance:
+    build: .
+    container_name: balance
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data
