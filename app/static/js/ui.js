@@ -248,9 +248,10 @@ export function downloadJSON(filename, data) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 
-// Centre horizontalement la puce active d'une liste défilante (sans faire défiler la page)
-export function centerActiveChip(row) {
-  const chip = row?.querySelector('.chip.active');
-  if (!chip) return;
-  row.scrollLeft = chip.offsetLeft - row.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
+// Grille de tuiles « moment / repas » : tout est visible, rien ne défile ni n'est coupé
+export const MEAL_SHORT = { breakfast: 'Petit-déj', lunch: 'Déjeuner', dinner: 'Dîner', snack: 'Collation', rest_of_day: 'Reste du jour' };
+export function mealTiles(keys, active, attr) {
+  return `<div class="tiles tiles-${keys.length}" style="--cols:${keys.length}" role="group">${keys
+    .map((k) => `<button type="button" class="tile ${k === active ? 'active' : ''}" data-${attr}="${k}" aria-pressed="${k === active}" aria-label="${esc(MEAL_LABELS[k])}"><span class="e" aria-hidden="true">${MEAL_EMOJI[k]}</span><span>${esc(MEAL_SHORT[k])}</span></button>`)
+    .join('')}</div>`;
 }

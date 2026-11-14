@@ -4,8 +4,8 @@ import { fileToDataUrl, pickImages } from './image.js';
 import { liveScanSupported, scanImageFile, startLiveScan } from './scanner.js';
 import { state } from './state.js';
 import {
-  MEAL_EMOJI, MEAL_LABELS, bindSegmented, busy, centerActiveChip, esc, icons, macroInline, n0, n1, openSheet, parseNum,
-  segmented, switchHtml, toast, toastError,
+  MEAL_LABELS, bindSegmented, busy, esc, icons, macroInline, n0, n1, openSheet, parseNum,
+  mealTiles, segmented, switchHtml, toast, toastError,
 } from './ui.js';
 
 const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'];
@@ -52,9 +52,7 @@ export function openAddFood({ date, meal, mode: initialMode, onDone }) {
   });
 
   sheet.setBody(`
-    <div class="chips scroll" data-meals style="margin-bottom:12px">
-      ${MEALS.map((m) => `<button type="button" class="chip ${m === currentMeal ? 'active' : ''}" data-meal="${m}">${MEAL_EMOJI[m]} ${MEAL_LABELS[m]}</button>`).join('')}
-    </div>
+    <div data-meals style="margin-bottom:12px">${mealTiles(MEALS, currentMeal, 'meal')}</div>
     <div data-modes style="margin-bottom:14px">${segmented(
       [
         { value: 'photo', label: 'Photo' },
@@ -68,11 +66,10 @@ export function openAddFood({ date, meal, mode: initialMode, onDone }) {
     <div data-mode-body></div>`);
 
   const body = sheet.body.querySelector('[data-mode-body]');
-  requestAnimationFrame(() => centerActiveChip(sheet.body.querySelector('[data-meals]')));
   sheet.body.querySelectorAll('[data-meal]').forEach((b) =>
     b.addEventListener('click', () => {
       currentMeal = b.dataset.meal;
-      sheet.body.querySelectorAll('[data-meal]').forEach((x) => x.classList.toggle('active', x === b));
+      sheet.body.querySelectorAll('[data-meal]').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
     }),
   );
   bindSegmented(sheet.body.querySelector('[data-modes] .segmented'), (v) => {

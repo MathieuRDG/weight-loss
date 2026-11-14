@@ -1,7 +1,7 @@
 // Sélecteur « moment de la journée » + budget calorique (pages Frigo et Envie de…)
 import { api } from './api.js';
 import { currentMeal } from './state.js';
-import { MEAL_EMOJI, MEAL_LABELS, centerActiveChip, esc, n0, parseNum, todayISO } from './ui.js';
+import { MEAL_LABELS, esc, mealTiles, n0, parseNum, todayISO } from './ui.js';
 
 export const MOMENTS = ['breakfast', 'lunch', 'dinner', 'snack', 'rest_of_day'];
 
@@ -16,9 +16,7 @@ export function momentPicker(container, memo) {
 
   container.innerHTML = `
     <div class="field-label">Pour quel moment ?</div>
-    <div class="chips scroll" data-moments>
-      ${MOMENTS.map((m) => `<button type="button" class="chip ${m === memo.moment ? 'active' : ''}" data-m="${m}">${MEAL_EMOJI[m]} ${MEAL_LABELS[m]}</button>`).join('')}
-    </div>
+    <div data-moments>${mealTiles(MOMENTS, memo.moment, 'm')}</div>
     <div class="row" style="margin-top:12px;align-items:flex-end">
       <div class="grow">
         <div class="field-label" style="margin-bottom:2px">Budget calories</div>
@@ -28,7 +26,6 @@ export function momentPicker(container, memo) {
     </div>
     <div data-alert></div>`;
 
-  requestAnimationFrame(() => centerActiveChip(container.querySelector('[data-moments]')));
   const input = container.querySelector('[data-kcal]');
   const explain = container.querySelector('[data-explain]');
   const alertBox = container.querySelector('[data-alert]');
@@ -55,7 +52,7 @@ export function momentPicker(container, memo) {
     b.addEventListener('click', () => {
       memo.moment = b.dataset.m;
       memo.kcal = null;
-      container.querySelectorAll('[data-m]').forEach((x) => x.classList.toggle('active', x === b));
+      container.querySelectorAll('[data-m]').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
       render();
     }),
   );

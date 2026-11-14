@@ -422,6 +422,24 @@ code.block { display: block; padding: 10px 12px; background: var(--surface-2); b
 .delta-chip.down { color: var(--down); }
 .delta-chip.up { color: var(--up); }
 
+/* ---------- Tuiles moment / repas ---------- */
+.tiles { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 6px; }
+.tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 60px; padding: 7px 2px; border: 1.5px solid var(--border); border-radius: 14px;
+  background: var(--surface); color: var(--text); cursor: pointer;
+  font-size: 12px; font-weight: 600; line-height: 1.15; text-align: center;
+}
+.tile .e { font-size: 19px; line-height: 1; }
+.tile.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-strong); }
+.tile:active { transform: scale(0.97); }
+/* Écrans étroits : 5 tuiles sur deux lignes (3 + 2) plutôt que des mots coupés */
+@media (max-width: 379px) {
+  .tiles-5 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tiles-5 .tile { grid-column: span 2; min-height: 54px; }
+  .tiles-5 .tile:nth-child(n + 4) { grid-column: span 3; }
+}
+
 /* ---------- Palette de couleurs ---------- */
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 14px 6px; }
 .swatch {
